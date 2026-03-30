@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>✦ Sorcerer's Particle Field — ULTIMATE</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #000;
+            overflow: hidden;
+            font-family: 'Cinzel', serif;
+        }
+
+        #video {
+            position: fixed;
+            bottom: 14px;
+            right: 14px;
+            width: 140px;
+            height: 100px;
+            border-radius: 6px;
+            opacity: 0.18;
+            transform: scaleX(-1);
+            object-fit: cover;
+            pointer-events: none;
+            border: 1px solid rgba(255, 180, 40, 0.3);
+            z-index: 5;
+        }
+
+        #handOverlay {
+            position: fixed;
+            bottom: 14px;
+            right: 14px;
+            width: 140px;
+            height: 100px;
+            border-radius: 6px;
+            pointer-events: none;
+            z-index: 10;
+            border: 1px solid rgba(255, 180, 40, 0.3);
+        }
+
+        #canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        #status {
+            position: fixed;
+            bottom: 28px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255, 210, 120, 0.85);
+            font-size: 11px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(12px);
+            padding: 8px 28px;
+            border-radius: 40px;
+            border: 1px solid rgba(255, 180, 40, 0.2);
+            pointer-events: none;
+            white-space: nowrap;
+            transition: all 0.4s ease;
+        }
+
+        #title {
+            position: fixed;
+            top: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255, 200, 80, 0.25);
+            font-size: 11px;
+            letter-spacing: 6px;
+            text-transform: uppercase;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        #tips {
+            position: fixed;
+            top: 52px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 24px;
+            pointer-events: none;
+        }
+
+        .tip {
+            color: rgba(255, 255, 255, 0.18);
+            font-size: 9px;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            text-align: center;
+            font-family: 'Cinzel', serif;
+        }
+
+        .tip span {
+            display: block;
+            font-size: 16px;
+            margin-bottom: 4px;
+            opacity: 0.5;
+        }
+
+        #loading {
+            position: fixed;
+            inset: 0;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 99;
+            gap: 22px;
+        }
+
+        .glyph {
+            width: 90px;
+            height: 90px;
+            position: relative;
+        }
+
+        .glyph::before,
+        .glyph::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            border: 1.5px solid transparent;
+            animation: orbit 1.6s linear infinite;
+        }
+
+        .glyph::before {
+            border-top-color: #ff7700;
+            border-right-color: rgba(255, 200, 0, 0.5);
+        }
+
+        .glyph::after {
+            border-bottom-color: #ffcc00;
+            border-left-color: rgba(255, 80, 0, 0.4);
+            animation-duration: 0.9s;
+            animation-direction: reverse;
+            inset: 8px;
+        }
+
+        @keyframes orbit {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        #loading h1 {
+            font-size: 14px;
+            font-weight: 400;
+            letter-spacing: 7px;
+            color: rgba(255, 200, 80, 0.7);
+            text-transform: uppercase;
+        }
+
+        #loading p {
+            font-size: 9px;
+            color: rgba(255, 255, 255, 0.25);
+            letter-spacing: 3px;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="loading">
+        <div class="glyph"></div>
+        <h1>AWAKENING ULTIMATE SORCERY</h1>
+        <p>Calibrating particle field &amp; ADVANCED hand tracking</p>
+    </div>
+
+    <video id="video" playsinline autoplay muted></video>
+    <canvas id="handOverlay" width="140" height="100"></canvas>
+    <canvas id="canvas"></canvas>
+
+    <div id="title">✦ Sorcerer's Particle Field — ULTIMATE ✦</div>
+    <div id="tips">
+        <div class="tip"><span>✋</span>Open Hand<br>Spread</div>
+        <div class="tip"><span>✊</span>Close Fist<br>Compact</div>
+        <div class="tip"><span>🤲</span>Both Hands<br>Shield</div>
+        <div class="tip"><span>🔢</span>5-Finger Count<br>Dynamic Magic</div>
+    </div>
+    <div id="status">Awaiting camera...</div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+    <script>
+        (() => {
+            'use strict';
+
+            // ═══════════════════════════════════════════
+            //  CANVAS & GLOBALS
+            // ═══════════════════════════════════════════
+            const canvas = document.getElementById('canvas');
+            const ctx = canvas.getContext('2d');
+            const video = document.getElementById('video');
+            const overlay = document.getElementById('handOverlay');
+            const octx = overlay.getContext('2d');
+            const statusEl = document.getElementById('status');
+            const loadingEl = document.getElementById('loading');
+
+            let W, H;
+            function resize() { W = canvas.width = innerWidth; H = canvas.height = innerHeight; }
+            resize();
+            addEventListener('resize', resize);
+
+            let handsData = [];   // [{pts, center, isOpen, hs, fingerCount}]
+            let normalizedHands = [];   // raw MediaPipe landmarks (for overlay)
+            let hue = 20;
+            let shieldPhase = 0;
+            let prevMode = '';
+            let loopStarted = false;
+            let frame = 0;
+
+            // ═══════════════════════════════════════════
+            //  PARTICLE SYSTEM (enhanced with fingerCount reactivity)
+            // ═══════════════════════════════════════════
+            const NUM = 3800;
+            const HUE_SPREAD = 80;
+
+            function mkParticle(i) {
+                const frac = i / NUM;
+                const ring = Math.floor(frac * 5);
+                const inRing = (frac * 5) % 1;
+                return {
+                    i,
+                    x: Math.random() * innerWidth,
+                    y: Math.random() * innerHeight,
+                    vx: (Math.random() - 0.5) * 2.2,
+                    vy: (Math.random() - 0.5) * 2.2,
+                    r: 0.4 + Math.random() * 1.9,
+                    hOff: frac * HUE_SPREAD,
+                    hasTarget: false,
+                    tx: 0, ty: 0,
+                    handI: i & 1,
+                    lmI: i % 21,
+                    offA: Math.random() * 6.2832,
+                    offMag: Math.pow(Math.random(), 0.6),
+                    shRing: ring,
+                    shA: inRing * 6.2832,
+                    shDir: ring & 1 ? -1 : 1,
+                    shR: 70 + ring * 62,
+                    noiseT: Math.random() * 100,
+                    noiseSpeed: 0.005 + Math.random() * 0.008,
+                };
+            }
+
+            const particles = Array.from({ length: NUM }, (_, i) => mkParticle(i));
+
+            // ═══════════════════════════════════════════
+            //  FINGER COUNT — MOST POWERFUL 5-FINGER DETECTION
+            // ═══════════════════════════════════════════
+            function getFingerCount(pts) {
+                let count = 0;
+
+                // Index, Middle, Ring, Pinky — classic y-comparison (works even when hand tilts slightly)
+                if (pts[8].y < pts[6].y) count++;   // index
+                if (pts[12].y < pts[10].y) count++;   // middle
+                if (pts[16].y < pts[14].y) count++;   // ring
+                if (pts[20].y < pts[18].y) count++;   // pinky
+
+                // Thumb — x-comparison (perfect with mirrored video)
+                if (pts[4].x < pts[5].x) count++;     // thumb extended
+
+                return Math.min(count, 5); // safety
+            }
+
+            // ═══════════════════════════════════════════
+            //  HAND ANALYSIS (now includes fingerCount)
+            // ═══════════════════════════════════════════
+            function toScreen(lms) {
+                return lms.map(l => ({ x: (1 - l.x) * W, y: l.y * H }));
+            }
+
+            function analyzeHand(pts) {
+                const pi = [0, 1, 5, 9, 13, 17];
+                let cx = 0, cy = 0;
+                pi.forEach(i => { cx += pts[i].x; cy += pts[i].y; });
+                cx /= pi.length; cy /= pi.length;
+
+                const hs = Math.hypot(pts[9].x - pts[0].x, pts[9].y - pts[0].y);
+
+                const tips = [4, 8, 12, 16, 20];
+                const avgD = tips.reduce((s, i) => s + Math.hypot(pts[i].x - cx, pts[i].y - cy), 0) / 5;
+                const openness = hs > 8 ? avgD / hs : 0;
+
+                const thumbD = Math.hypot(pts[4].x - cx, pts[4].y - cy);
+                const thumbOpen = hs > 8 ? thumbD / hs : 0;
+
+                const isOpen = openness > 0.60 || (openness > 0.45 && thumbOpen > 0.55);
+
+                const fingerCount = getFingerCount(pts);
+
+                return { pts, center: { x: cx, y: cy }, isOpen, hs, fingerCount };
+            }
+
+            // ═══════════════════════════════════════════
+            //  TARGET ASSIGNMENT (now reacts to fingerCount)
+            // ═══════════════════════════════════════════
+            function assignTargets() {
+                const n = handsData.length;
+
+                if (n === 0) {
+                    particles.forEach(p => { p.hasTarget = false; });
+                    return;
+                }
+
+                const shield = n >= 2;
+                const scx = shield ? (handsData[0].center.x + handsData[1].center.x) * 0.5 : 0;
+                const scy = shield ? (handsData[0].center.y + handsData[1].center.y) * 0.5 : 0;
+
+                for (let i = 0; i < NUM; i++) {
+                    const p = particles[i];
+
+                    if (shield) {
+                        const speed = 1.4 + p.shRing * 0.15;
+                        const a = p.shA + shieldPhase * p.shDir * speed;
+                        const wobble = Math.sin(shieldPhase * 3 + p.i * 0.01) * 6;
+                        p.tx = scx + Math.cos(a) * (p.shR + wobble);
+                        p.ty = scy + Math.sin(a) * (p.shR + wobble);
+                    } else {
+                        const hand = handsData[Math.min(p.handI, n - 1)];
+                        const lm = hand.pts[p.lmI];
+
+                        // 🔥 NEW: dynamic spread based on finger count
+                        const spreadFactor = hand.isOpen
+                            ? 0.35 + (hand.fingerCount * 0.055)   // 5 fingers = huge spread
+                            : 0.055;
+
+                        const spread = hand.hs * spreadFactor * p.offMag + (hand.isOpen ? 0 : Math.random() * 2);
+
+                        p.tx = lm.x + Math.cos(p.offA) * spread;
+                        p.ty = lm.y + Math.sin(p.offA) * spread;
+                    }
+                    p.hasTarget = true;
+                }
+            }
+
+            // ═══════════════════════════════════════════
+            //  PHYSICS (unchanged but now benefits from smarter targets)
+            // ═══════════════════════════════════════════
+            function stepParticles() {
+                const isShield = handsData.length >= 2;
+                const hasHand = handsData.length > 0;
+
+                for (let i = 0; i < NUM; i++) {
+                    const p = particles[i];
+
+                    if (p.hasTarget) {
+                        const k = isShield ? 0.16 : 0.13;
+                        const d = isShield ? 0.74 : 0.77;
+                        p.vx += (p.tx - p.x) * k;
+                        p.vy += (p.ty - p.y) * k;
+                        p.vx *= d;
+                        p.vy *= d;
+                    } else {
+                        p.noiseT += p.noiseSpeed;
+                        const angle = Math.sin(p.noiseT * 1.3) * 6.28 + p.i * 0.002;
+                        p.vx += Math.cos(angle) * 0.05;
+                        p.vy += Math.sin(angle) * 0.05;
+                        const sp = Math.hypot(p.vx, p.vy);
+                        if (sp > 1.6) { p.vx *= 1.6 / sp; p.vy *= 1.6 / sp; }
+                        if (p.x < -20) p.x = W + 20; else if (p.x > W + 20) p.x = -20;
+                        if (p.y < -20) p.y = H + 20; else if (p.y > H + 20) p.y = -20;
+                    }
+
+                    p.x += p.vx;
+                    p.y += p.vy;
+                }
+            }
+
+            // ═══════════════════════════════════════════
+            //  DRAW PARTICLES (same glow magic)
+            // ═══════════════════════════════════════════
+            function drawParticles() {
+                ctx.globalCompositeOperation = 'screen';
+                for (let i = 0; i < NUM; i++) {
+                    const p = particles[i];
+                    if (!p.hasTarget && Math.random() > 0.25) continue;
+                    const h = (hue + p.hOff) % 360;
+                    const sp = Math.hypot(p.vx, p.vy);
+                    const alpha = p.hasTarget ? 0.18 + sp * 0.04 : 0.05;
+                    const haloR = p.r * 5 + sp * 1.5;
+                    ctx.fillStyle = `hsla(${h},100%,58%,${Math.min(alpha, 0.35)})`;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, haloR, 0, 6.2832);
+                    ctx.fill();
+                }
+
+                ctx.globalCompositeOperation = 'source-over';
+                for (let i = 0; i < NUM; i++) {
+                    const p = particles[i];
+                    const h = (hue + p.hOff) % 360;
+                    const sp = Math.hypot(p.vx, p.vy);
+                    const bright = Math.min(65 + sp * 7, 92);
+                    const alpha = p.hasTarget ? 0.92 : 0.28;
+                    const coreR = p.r + sp * 0.18;
+                    ctx.fillStyle = `hsla(${h},100%,${bright}%,${alpha})`;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, coreR, 0, 6.2832);
+                    ctx.fill();
+                }
+            }
+
+            // ═══════════════════════════════════════════
+            //  DRAW SHIELD, SKELETONS, SPARKS (unchanged)
+            // ═══════════════════════════════════════════
+            function drawShield(cx, cy) { /* ... same as original ... */
+                ctx.save();
+                ctx.globalCompositeOperation = 'screen';
+
+                for (let r = 0; r < 5; r++) {
+                    const radius = 70 + r * 62;
+                    const h = (hue + r * 55) % 360;
+                    const rot = shieldPhase * (r & 1 ? 1.1 : -0.9) + r * 0.4;
+                    const segs = 14 + r * 4;
+
+                    ctx.shadowBlur = 18;
+                    ctx.shadowColor = `hsl(${h},100%,55%)`;
+                    ctx.strokeStyle = `hsla(${h},100%,65%,0.55)`;
+                    ctx.lineWidth = 1.5 + (4 - r) * 0.3;
+                    ctx.beginPath();
+                    for (let s = 0; s < segs; s++) {
+                        const a1 = rot + (s / segs) * 6.2832;
+                        const a2 = rot + ((s + 0.62) / segs) * 6.2832;
+                        ctx.moveTo(cx + Math.cos(a1) * radius, cy + Math.sin(a1) * radius);
+                        ctx.arc(cx, cy, radius, a1, a2);
+                    }
+                    ctx.stroke();
+                }
+
+                ctx.lineWidth = 0.8;
+                for (let s = 0; s < 16; s++) {
+                    const a = (s / 16) * 6.2832 + shieldPhase * 0.45;
+                    const h = (hue + s * 22) % 360;
+                    ctx.shadowBlur = 10;
+                    ctx.shadowColor = `hsl(${h},100%,60%)`;
+                    ctx.strokeStyle = `hsla(${h},100%,65%,0.16)`;
+                    ctx.beginPath();
+                    ctx.moveTo(cx + Math.cos(a) * 70, cy + Math.sin(a) * 70);
+                    ctx.lineTo(cx + Math.cos(a) * 400, cy + Math.sin(a) * 400);
+                    ctx.stroke();
+                }
+
+                for (let t = 0; t < 2; t++) {
+                    const sides = 3 + t * 3;
+                    const rot = shieldPhase * (t & 1 ? 0.8 : -0.5) + t * 1.05;
+                    const rad = 45 + t * 22;
+                    const h = (hue + t * 80) % 360;
+                    ctx.shadowBlur = 12;
+                    ctx.shadowColor = `hsl(${h},100%,60%)`;
+                    ctx.strokeStyle = `hsla(${h},100%,70%,0.4)`;
+                    ctx.lineWidth = 1.2;
+                    ctx.beginPath();
+                    for (let v = 0; v <= sides; v++) {
+                        const a = rot + (v / sides) * 6.2832;
+                        const x = cx + Math.cos(a) * rad, y = cy + Math.sin(a) * rad;
+                        v === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+                    }
+                    ctx.closePath(); ctx.stroke();
+                }
+
+                ctx.shadowBlur = 0;
+                const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 90);
+                g.addColorStop(0, `hsla(${hue},100%,80%,0.35)`);
+                g.addColorStop(0.5, `hsla(${(hue + 40) % 360},100%,60%,0.12)`);
+                g.addColorStop(1, 'transparent');
+                ctx.fillStyle = g;
+                ctx.beginPath(); ctx.arc(cx, cy, 90, 0, 6.2832); ctx.fill();
+
+                const pulse = 0.5 + 0.5 * Math.sin(frame * 0.06);
+                ctx.strokeStyle = `hsla(${hue},100%,70%,${0.15 + pulse * 0.2})`;
+                ctx.lineWidth = 1 + pulse * 1.5;
+                ctx.shadowBlur = 20 + pulse * 15;
+                ctx.shadowColor = `hsl(${hue},100%,60%)`;
+                ctx.beginPath(); ctx.arc(cx, cy, 380, 0, 6.2832); ctx.stroke();
+
+                ctx.restore();
+            }
+
+            const CONNS = [
+                [0, 1], [1, 2], [2, 3], [3, 4],
+                [0, 5], [5, 6], [6, 7], [7, 8],
+                [0, 9], [9, 10], [10, 11], [11, 12],
+                [0, 13], [13, 14], [14, 15], [15, 16],
+                [0, 17], [17, 18], [18, 19], [19, 20],
+                [5, 9], [9, 13], [13, 17]
+            ];
+
+            function drawSkeletons() {
+                if (!handsData.length) return;
+                ctx.save();
+                ctx.globalCompositeOperation = 'screen';
+                ctx.lineWidth = 0.8;
+                handsData.forEach(h => {
+                    ctx.strokeStyle = `hsla(${hue},100%,65%,0.1)`;
+                    ctx.shadowBlur = 0;
+                    CONNS.forEach(([a, b]) => {
+                        ctx.beginPath();
+                        ctx.moveTo(h.pts[a].x, h.pts[a].y);
+                        ctx.lineTo(h.pts[b].x, h.pts[b].y);
+                        ctx.stroke();
+                    });
+                    ctx.fillStyle = `hsla(${hue},100%,75%,0.18)`;
+                    h.pts.forEach(p => {
+                        ctx.beginPath(); ctx.arc(p.x, p.y, 2, 0, 6.28); ctx.fill();
+                    });
+                });
+                ctx.restore();
+            }
+
+            const sparks = Array.from({ length: 120 }, () => ({
+                x: Math.random() * innerWidth, y: Math.random() * innerHeight,
+                vx: (Math.random() - 0.5) * 0.4, vy: (Math.random() - 0.5) * 0.4,
+                r: Math.random() * 0.8 + 0.2,
+                life: Math.random()
+            }));
+
+            function updateSparks() {
+                ctx.save();
+                ctx.globalCompositeOperation = 'screen';
+                sparks.forEach(s => {
+                    s.x += s.vx; s.y += s.vy;
+                    s.life += 0.006;
+                    if (s.life > 1) {
+                        s.life = 0; s.x = Math.random() * W; s.y = Math.random() * H;
+                    }
+                    const t = Math.sin(s.life * Math.PI);
+                    const h = (hue + s.x / W * 60) % 360;
+                    ctx.fillStyle = `hsla(${h},100%,75%,${t * 0.35})`;
+                    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.28); ctx.fill();
+                });
+                ctx.restore();
+            }
+
+            // ═══════════════════════════════════════════
+            //  NEW: LIVE TRACKING OVERLAY ON MINI WEBCAM
+            // ═══════════════════════════════════════════
+            function drawHandOverlay() {
+                octx.clearRect(0, 0, 140, 100);
+                if (!normalizedHands.length) return;
+
+                octx.save();
+                octx.shadowBlur = 6;
+                octx.shadowColor = `hsla(${hue},100%,85%,0.7)`;
+                octx.strokeStyle = `hsla(${hue},100%,70%,0.9)`;
+                octx.lineWidth = 1.4;
+
+                normalizedHands.forEach(lms => {
+                    const pts = lms.map(l => ({
+                        x: (1 - l.x) * 140,
+                        y: l.y * 100
+                    }));
+
+                    // bones
+                    CONNS.forEach(([a, b]) => {
+                        octx.beginPath();
+                        octx.moveTo(pts[a].x, pts[a].y);
+                        octx.lineTo(pts[b].x, pts[b].y);
+                        octx.stroke();
+                    });
+
+                    // landmarks
+                    octx.fillStyle = '#fff';
+                    pts.forEach(p => {
+                        octx.beginPath();
+                        octx.arc(p.x, p.y, 1.8, 0, 6.2832);
+                        octx.fill();
+                    });
+                });
+                octx.restore();
+            }
+
+            // ═══════════════════════════════════════════
+            //  STATUS HUD (now shows finger count)
+            // ═══════════════════════════════════════════
+            function updateStatus() {
+                const n = handsData.length;
+                let mode, txt;
+
+                if (n === 0) {
+                    mode = 'none';
+                    txt = '✦  Show your hands to conjure  ✦';
+                } else if (n >= 2) {
+                    mode = 'shield';
+                    const f0 = handsData[0].fingerCount;
+                    const f1 = handsData[1].fingerCount;
+                    txt = `⊕  DR. STRANGE SHIELD — ${f0}+${f1} FINGERS  ⊕`;
+                } else {
+                    const hand = handsData[0];
+                    const f = hand.fingerCount;
+                    if (hand.isOpen) {
+                        mode = 'open';
+                        txt = `✋  OPEN HAND — ${f} FINGERS EXTENDED`;
+                    } else {
+                        mode = 'closed';
+                        txt = `✊  CLOSED FIST — ${f} FINGERS (GRIP)`;
+                    }
+                }
+
+                if (mode !== prevMode) {
+                    statusEl.textContent = txt;
+                    if (mode === 'shield') {
+                        statusEl.style.color = '#ffcc44';
+                        statusEl.style.borderColor = 'rgba(255,200,40,0.6)';
+                        statusEl.style.background = 'rgba(60,20,0,0.8)';
+                    } else if (mode === 'open') {
+                        statusEl.style.color = 'rgba(160,255,160,0.95)';
+                        statusEl.style.borderColor = 'rgba(100,255,100,0.4)';
+                        statusEl.style.background = 'rgba(0,0,0,0.6)';
+                    } else if (mode === 'closed') {
+                        statusEl.style.color = 'rgba(255,140,80,0.95)';
+                        statusEl.style.borderColor = 'rgba(255,120,40,0.4)';
+                        statusEl.style.background = 'rgba(0,0,0,0.6)';
+                    } else {
+                        statusEl.style.color = 'rgba(255,210,120,0.7)';
+                        statusEl.style.borderColor = 'rgba(255,180,40,0.15)';
+                        statusEl.style.background = 'rgba(0,0,0,0.6)';
+                    }
+                    prevMode = mode;
+                }
+            }
+
+            // ═══════════════════════════════════════════
+            //  MAIN LOOP
+            // ═══════════════════════════════════════════
+            function loop() {
+                frame++;
+                const isShield = handsData.length >= 2;
+
+                hue = (hue + (isShield ? 1.4 : 0.38)) % 360;
+                shieldPhase += 0.020 + (isShield ? 0.012 : 0);
+
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.fillStyle = `rgba(0,0,0,${isShield ? 0.14 : 0.17})`;
+                ctx.fillRect(0, 0, W, H);
+
+                updateSparks();
+                assignTargets();
+                stepParticles();
+
+                if (isShield) {
+                    const cx = (handsData[0].center.x + handsData[1].center.x) * 0.5;
+                    const cy = (handsData[0].center.y + handsData[1].center.y) * 0.5;
+                    drawShield(cx, cy);
+                }
+
+                drawSkeletons();
+                drawParticles();
+                drawHandOverlay();           // ← LIVE TRACKING ON MINI WEBCAM
+                updateStatus();
+
+                requestAnimationFrame(loop);
+            }
+
+            // ═══════════════════════════════════════════
+            //  MEDIAPIPE HANDS — POWERED UP
+            // ═══════════════════════════════════════════
+            const mpHands = new Hands({
+                locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}`
+            });
+
+            mpHands.setOptions({
+                maxNumHands: 2,
+                modelComplexity: 1,
+                minDetectionConfidence: 0.72,   // slightly more sensitive
+                minTrackingConfidence: 0.65
+            });
+
+            mpHands.onResults(res => {
+                handsData = [];
+                normalizedHands = [];
+
+                if (res.multiHandLandmarks?.length) {
+                    res.multiHandLandmarks.forEach(lms => {
+                        const screenPts = toScreen(lms);
+                        const analysis = analyzeHand(screenPts);
+                        handsData.push(analysis);
+                        normalizedHands.push(lms);   // for overlay
+                    });
+                }
+
+                if (!loopStarted) {
+                    loopStarted = true;
+                    loadingEl.style.display = 'none';
+                    loop();
+                }
+            });
+
+            // Fallback
+            setTimeout(() => {
+                if (!loopStarted) {
+                    loopStarted = true;
+                    loadingEl.style.display = 'none';
+                    loop();
+                }
+            }, 4000);
+
+            const cam = new Camera(video, {
+                onFrame: async () => mpHands.send({ image: video }),
+                width: 640, height: 480
+            });
+
+            cam.start()
+                .then(() => { statusEl.textContent = '✦  Show your hands to conjure  ✦'; })
+                .catch(e => {
+                    loadingEl.innerHTML = `
+      <div style="text-align:center;font-family:'Cinzel',serif">
+        <p style="color:#ff5555;font-size:14px;letter-spacing:2px">CAMERA ACCESS DENIED</p>
+        <p style="color:rgba(255,255,255,0.35);font-size:11px;margin-top:12px;letter-spacing:1px">${e.message}</p>
+        <p style="color:rgba(255,200,100,0.5);font-size:10px;margin-top:20px;letter-spacing:2px">Please allow camera access and reload.</p>
+      </div>`;
+                });
+
+        })(); // end IIFE
+    </script>
+</body>
+
+</html>

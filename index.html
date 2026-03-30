@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>QR Pro Tool</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+
+    <style>
+        body {
+            font-family: Arial;
+            text-align: center;
+            background: linear-gradient(135deg, #1e1e2f, #111);
+            color: white;
+        }
+
+        h1 {
+            margin-top: 20px;
+        }
+
+        .box {
+            background: #222;
+            margin: 20px auto;
+            padding: 20px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.5);
+        }
+
+        input,
+        button {
+            padding: 12px;
+            margin: 8px;
+            width: 90%;
+            border-radius: 10px;
+            border: none;
+            font-size: 16px;
+        }
+
+        button {
+            background: #00c3ff;
+            color: black;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #00a2d6;
+        }
+
+        #qrcode {
+            margin-top: 15px;
+        }
+
+        #reader {
+            margin-top: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>📱 QR PRO TOOL</h1>
+
+    <div class="box">
+        <h2>🔳 Generate QR</h2>
+        <input type="text" id="text" placeholder="Enter text / URL">
+        <button onclick="generateQR()">Generate QR</button>
+        <button onclick="downloadQR()">Download QR</button>
+        <div id="qrcode"></div>
+    </div>
+
+    <div class="box">
+        <h2>📷 Scan QR (Camera)</h2>
+        <div id="reader" style="width:100%"></div>
+        <p id="result"></p>
+    </div>
+
+    <div class="box">
+        <h2>🖼 Scan from Image</h2>
+        <input type="file" accept="image/*" id="fileInput">
+    </div>
+
+    <script>
+        let currentQR = null;
+
+        // Generate QR
+        function generateQR() {
+            document.getElementById("qrcode").innerHTML = "";
+            let text = document.getElementById("text").value;
+
+            currentQR = new QRCode(document.getElementById("qrcode"), {
+                text: text,
+                width: 200,
+                height: 200
+            });
+        }
+
+        // Download QR
+        function downloadQR() {
+            let img = document.querySelector("#qrcode img");
+            if (!img) {
+                alert("Generate QR first!");
+                return;
+            }
+            let link = document.createElement("a");
+            link.href = img.src;
+            link.download = "qr.png";
+            link.click();
+        }
+
+        // Camera Scan
+        function onScanSuccess(decodedText) {
+            document.getElementById("result").innerText = "✅ " + decodedText;
+        }
+
+        let scanner = new Html5QrcodeScanner("reader", {
+            fps: 10,
+            qrbox: 250
+        });
+        scanner.render(onScanSuccess);
+
+        // Image Scan
+        document.getElementById("fileInput").addEventListener("change", function (e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const html5QrCode = new Html5Qrcode("reader");
+
+            html5QrCode.scanFile(file, true)
+                .then(decodedText => {
+                    document.getElementById("result").innerText = "✅ " + decodedText;
+                })
+                .catch(err => {
+                    alert("❌ No QR found in image");
+                });
+        });
+    </script>
+
+</body>
+
+</html>
